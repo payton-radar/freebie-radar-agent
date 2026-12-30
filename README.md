@@ -14,21 +14,24 @@ assistance, as the rules allow.
 
 ## The connector requirement (keys stay off the Sprite)
 
-The agent uses **two Sprites connectors**, either of which satisfies the
-Hack-mas requirement, and it never holds a credential:
+The agent supports **three Sprites connectors**, any of which satisfies
+the Hack-mas requirement, and it never holds a credential. The live demo
+runs with the **GitHub** connector connected:
 
 | Connector | What it does here |
 |---|---|
+| **GitHub** (OAuth) | Searches for popular free/open-source tools (`topic:free-tools`, `topic:free-ai`) through the gateway; the OAuth token stays outside the Sprite. |
 | **Tavily** (web search) | Discovers fresh freebie offers beyond the built-in public sources. Search results are stored as *unverified leads* — a snippet is not a confirmed offer. |
 | **OpenRouter** (LLM) | Writes the daily briefing summary from the deals the radar actually found, under a facts-only prompt that forbids inventing offers. |
 
 How it works, per the [Sprites connectors docs](https://docs.fly.io/sprites/sprites-2/connectors):
 
 1. Inside the Sprite, the agent discovers connectors at runtime:
-   `sprite-env connectors find tavily --json` (same for `openrouter`).
+   `sprite-env connectors find github --json` (same for `tavily`/`openrouter`).
 2. If `match` is `connected`, it calls
-   `connector.gateway_base_url + path` (Tavily `POST /search`,
-   OpenRouter `POST /chat/completions`) with **no `Authorization` header**.
+   `connector.gateway_base_url + path` (GitHub `GET /search/repositories`,
+   Tavily `POST /search`, OpenRouter `POST /chat/completions`) with
+   **no `Authorization` header**.
    The Sprites gateway identifies the calling Sprite, checks the
    connector access policy, and attaches the stored credential itself.
 3. If a connector is `available`, `restricted`, or `unavailable`, the UI

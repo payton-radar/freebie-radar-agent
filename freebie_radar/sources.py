@@ -156,6 +156,33 @@ def fetch_tavily_discoveries(connectors: ConnectorLayer) -> list[Deal]:
     return deals
 
 
+def fetch_github_free_tools(connectors: ConnectorLayer) -> list[Deal]:
+    """Popular free/open-source tools via the GitHub connector gateway.
+    Verified: data comes straight from the GitHub API."""
+    deals = []
+    seen = set()
+    for query in ("topic:free-tools stars:>3000",
+                  "topic:free-ai stars:>3000"):
+        for repo in connectors.github_search_repositories(query, per_page=6):
+            url = repo.get("html_url", "")
+            if not url or url in seen:
+                continue
+            seen.add(url)
+            stars = repo.get("stargazers_count", 0)
+            deals.append(Deal(
+                title=f"{repo.get('full_name', 'GitHub repo')} — free open-source tool",
+                url=url,
+                source="GitHub search (connector)",
+                category="permanent_free",
+                description=(repo.get("description") or "")[:300],
+                worth=f"Free (open source, {stars:,} stars)",
+                worth_value=0.0,
+                ends_at="",
+                verified=True,
+            ))
+    return deals
+
+
 PUBLIC_SOURCES = [
     ("Epic Games Store", fetch_epic_free_games),
     ("OpenRouter catalog", fetch_openrouter_free_models),
@@ -180,6 +207,20 @@ def run_scan(connectors: ConnectorLayer) -> tuple[list[Deal], list[dict]]:
             report.append({"source": name, "ok": False, "found": 0,
                            "error": f"{type(exc).__name__}: {exc}"})
         time.sleep(FETCH_DELAY_SECONDS)
+    if connectors.github.connected:
+        try:
+            found = fetch_github_free_tools(connectors)
+            deals.extend(found)
+            report.append({"source": "GitHub search (connector)",
+                           "ok": True, "found": len(found)})
+        except Exception as exc:
+            report.append({"source": "GitHub search (connector)",
+                           "ok": False, "found": 0, "error": str(exc)})
+    else:
+        report.append({
+            "source": "GitHub search (connector)", "ok": False, "found": 0,
+            "error": f"connector not connected (match={connectors.github.match}); "
+                     "GitHub discovery skipped."})
     if connectors.tavily.connected:
         try:
             found = fetch_tavily_discoveries(connectors)

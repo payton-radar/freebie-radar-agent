@@ -11,8 +11,10 @@ calling Sprite, checks the connector access policy, and attaches the
 stored credential itself. This code never reads, stores, or sends a
 provider API key. There is deliberately no code path that could.
 
-Two connectors are used, either of which satisfies the requirement:
+Connectors are used, any of which satisfies the requirement:
 
+- GitHub (OAuth): search for popular free/open-source tools through the
+  gateway; the OAuth token stays outside the Sprite.
 - Tavily (web search): discover fresh freebie offers beyond the built-in
   public sources. Results are labelled *unverified* until confirmed.
 - OpenRouter (LLM): write the daily briefing summary from the deals the
@@ -24,8 +26,8 @@ deterministic rules-based summary, clearly labelled as such in the UI and
 API. It never pretends a connector call succeeded.
 
 For local testing against a gateway-shaped endpoint, set
-GATEWAY_TAVILY_URL / GATEWAY_OPENROUTER_URL to the gateway base URL
-(URL only — still no key).
+GATEWAY_GITHUB_URL / GATEWAY_TAVILY_URL / GATEWAY_OPENROUTER_URL to the
+gateway base URL (URL only — still no key).
 """
 
 from __future__ import annotations
@@ -130,18 +132,32 @@ def gateway_call(status: ConnectorStatus, path: str, payload: dict | None = None
 
 
 class ConnectorLayer:
-    """Discovers and uses the Tavily + OpenRouter connectors."""
+    """Discovers and uses the GitHub + Tavily + OpenRouter connectors."""
 
     def __init__(self) -> None:
+        self.github = discover("github", "GATEWAY_GITHUB_URL")
         self.tavily = discover("tavily", "GATEWAY_TAVILY_URL")
         self.openrouter = discover("openrouter", "GATEWAY_OPENROUTER_URL")
 
     def status(self) -> dict:
         return {
+            "github": self.github.to_dict(),
             "tavily": self.tavily.to_dict(),
             "openrouter": self.openrouter.to_dict(),
-            "any_connected": self.tavily.connected or self.openrouter.connected,
+            "any_connected": (self.github.connected or self.tavily.connected
+                              or self.openrouter.connected),
         }
+
+    def github_search_repositories(self, query: str,
+                                   per_page: int = 8) -> list[dict]:
+        """Search GitHub repositories via the connector gateway (OAuth
+        token attached by the gateway, never seen by this code)."""
+        from urllib.parse import quote
+        result = gateway_call(
+            self.github,
+            f"/search/repositories?q={quote(query)}"
+            f"&sort=stars&order=desc&per_page={per_page}")
+        return result.get("items", []) if isinstance(result, dict) else []
 
     def tavily_search(self, query: str, max_results: int = 8) -> list[dict]:
         """Web-search for fresh offers via the Tavily connector gateway."""

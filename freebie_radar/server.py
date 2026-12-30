@@ -3,7 +3,7 @@
 The page wears a gloriously ugly holiday sweater (Hack-mas spirit) but
 stays readable: strict category badges, verified/unverified labels, real
 empty states, and a connector status panel that tells the truth about
-whether the Tavily/OpenRouter connectors are actually connected.
+whether the GitHub/Tavily/OpenRouter connectors are actually connected.
 """
 
 from __future__ import annotations
@@ -126,6 +126,7 @@ def render_page(agent: FreebieRadarAgent) -> str:
     ugliest sweater, patrolling the internet for genuinely free things —
     and labelling every claim honestly.</p>
     <div>
+      {connector_chip("GitHub connector", connectors["github"])}
       {connector_chip("Tavily search connector", connectors["tavily"])}
       {connector_chip("OpenRouter LLM connector", connectors["openrouter"])}
     </div>
