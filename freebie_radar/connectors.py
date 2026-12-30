@@ -3,7 +3,10 @@
 A Sprites connector lets this agent call a third-party API while the API key
 stays *outside* the Sprite. The agent discovers connectors at runtime:
 
-    sprite-env connectors find <provider> --json
+    sprite-env connectors find <provider>
+
+    (No --json flag: sprite-env rejects it. The find command prints JSON
+    by default.)
 
 If `match` is `connected`, it calls `connector.gateway_base_url + path`
 with **no Authorization header** — the Sprites gateway identifies the
@@ -87,7 +90,7 @@ def discover(provider: str, env_override: str = "") -> ConnectorStatus:
             "connector calls are skipped and the rules fallback is used.")
     try:
         proc = subprocess.run(
-            [binary, "connectors", "find", provider, "--json"],
+            [binary, "connectors", "find", provider],
             capture_output=True, text=True, timeout=20)
         payload = json.loads(proc.stdout or "{}")
     except (OSError, subprocess.SubprocessError, json.JSONDecodeError) as exc:

@@ -27,7 +27,8 @@ runs with the **GitHub** connector connected:
 How it works, per the [Sprites connectors docs](https://docs.fly.io/sprites/sprites-2/connectors):
 
 1. Inside the Sprite, the agent discovers connectors at runtime:
-   `sprite-env connectors find github --json` (same for `tavily`/`openrouter`).
+   `sprite-env connectors find github` (same for `tavily`/`openrouter`;
+   it prints JSON by default — do not add `--json`).
 2. If `match` is `connected`, it calls
    `connector.gateway_base_url + path` (GitHub `GET /search/repositories`,
    Tavily `POST /search`, OpenRouter `POST /chat/completions`) with
